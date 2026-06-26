@@ -1,65 +1,109 @@
 # WiFi Marauder Viewer
 
-Real-time web visualization for WiFi scans from M5StickC Marauder firmware. Serial data capture + Flask dashboard for wireless monitoring.
+Dashboard web para visualizar escaneos WiFi capturados con M5StickC + firmware Marauder.
 
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat&logo=python) ![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat&logo=flask) ![License](https://img.shields.io/badge/License-MIT-green)
+Parsea el log serial generado por PuTTY, deduplica redes por BSSID y ofrece API JSON/CSV para integracion con sec-dashboard o Splunk.
 
-Este proyecto permite visualizar en tiempo real, desde una interfaz web, los resultados del escaneo WiFi realizado por un dispositivo **M5StickC** con el firmware **WiFi Marauder**.
+## Requisitos
 
-Los datos se recogen mediante **conexion serial** (PuTTY), se guardan en un archivo de log y se muestran en tiempo real en una pagina web usando **Python + Flask**.
-
-## Features
-
-- Real-time WiFi scan visualization on a web dashboard
-- Serial data capture from M5StickC Marauder firmware
-- Flask-based web interface accessible from any device on the network
-- Log file persistence for post-scan analysis
-- Lightweight -- runs on Raspberry Pi or any Python-capable device
-
-## Architecture
-
-```
-M5StickC (Marauder FW) --> Serial/USB --> PuTTY log file --> Flask --> Web Dashboard
-```
-
-## Requirements
-
-- Python 3.x
-- Flask
-- M5StickC with WiFi Marauder firmware
-- USB serial connection
-
-## Installation
+- Python 3.10+
+- M5StickC con firmware Marauder (o ESP32 Marauder)
+- PuTTY en modo serial guardando log en `logs/wifi_scan_marauder.log`
 
 ```bash
-# Clone
-git clone https://github.com/PoisonXploIT/wifi-marauder-viewer.git
-cd wifi-marauder-viewer
+pip install -r requirements.txt
+```
 
-# Install dependencies
-pip install flask
+## Uso
 
-# Run
+```bash
 python app.py
 ```
 
-Open `http://localhost:5000` in your browser.
+Abrir http://127.0.0.1:5000
 
-## Usage
+### Argumentos
 
-1. Connect M5StickC via USB
-2. Open PuTTY and configure serial connection (baud rate: 115200)
-3. Enable session logging to a file
-4. Start WiFi scan on Marauder firmware
-5. Launch the Flask viewer
-6. Monitor scans in real-time on the web dashboard
+```bash
+python app.py --log /ruta/log.log --port 8080 --host 0.0.0.0 --refresh 3
+```
 
-## Hardware
+### Variables de entorno
 
-- M5StickC (or M5StickC Plus)
-- WiFi Marauder firmware ([ESP32Marauder](https://github.com/justcallmekoko/ESP32Marauder))
-- USB cable for serial connection
+| Variable | Default | Descripcion |
+|----------|---------|-------------|
+| `MARAUDER_LOG_FILE` | `logs/wifi_scan_marauder.log` | Ruta al log de PuTTY |
+| `MARAUDER_PORT` | `5000` | Puerto del servidor |
+| `MARAUDER_HOST` | `127.0.0.1` | Host de binding |
+| `MARAUDER_REFRESH` | `5` | Segundos entre refrescos |
+| `SPLUNK_HEC_URL` | (vacío) | URL del Splunk HEC |
+| `SPLUNK_HEC_TOKEN` | (vacío) | Token del HEC de Splunk |
 
-## License
+## Endpoints
 
-MIT License -- see [LICENSE](LICENSE) for details.
+| Ruta | Descripcion |
+|------|-------------|
+| `/` | Dashboard HTML con tabla de redes |
+| `/api/scan.json` | API JSON con redes detectadas |
+| `/api/scan.csv` | Export CSV |
+| `/api/health` | Health check |
+
+## Integracion con Splunk
+
+### Opcion 1: Splunk HEC directo
+
+Configurar las variables de entorno y arrancar:
+
+```bash
+export SPLUNK_HEC_URL=https://127.0.0.1:8088/services/collector
+export SPLUNK_HEC_TOKEN=tu-token-aqui
+python app.py
+```
+
+Cada peticion a `/api/scan.json` enviara los eventos a Splunk con sourcetype `wifi:marauder`.
+
+### Opcion 2: CSV import
+
+```bash
+curl http://127.0.0.1:5000/api/scan.csv > wifi_scan.csv
+```
+
+Importar como lookup o indexed input en Splunk.
+
+### Opcion 3: REST API polling desde sec-dashboard
+
+```bash
+curl http://127.0.0.1:5000/api/scan.json
+```
+
+Respuesta:
+
+```json
+{
+  "scan_time": "2026-06-26T18:00:00+00:00",
+  "total_networks": 2,
+  "networks": [
+    {
+      "channel": 6,
+      "rssi": -73,
+      "bssid": "d4:f8:29:a7:17:b0",
+      "essid": "MiFibra-17B0",
+      "first_seen": "2026-06-26T17:55:01+00:00",
+      "last_seen": "2026-06-26T18:00:00+00:00"
+    }
+  ]
+}
+```
+
+## Vista previa
+
+```
+Canal | RSSI | BSSID              | ESSID          | Primera vista | Ultima vista
+------|------|--------------------|----------------|---------------|-------------
+   6  | -73  | d4:f8:29:a7:17:b0  | MiFibra-17B0   | 17:55:01      | 18:00:00
+   7  | -85  | 4c:ab:fb:33:54:b7  | MOVISTAR_9C29  | 17:55:03      | 18:00:00
+```
+
+## Licencia
+
+MIT
