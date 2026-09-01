@@ -1,5 +1,13 @@
 # WiFi Marauder Viewer
 
+> ## Proyecto fusionado
+>
+> Este proyecto se ha unificado con [m5stick-wireless-viewer](https://github.com/PoisonXploIT/m5stick-wireless-viewer).
+> No se aceptan nuevas funciones aqui; el desarrollo continua en el repo unificado.
+>
+> - Instalacion: `pip install m5stick-wireless-viewer[serial,web,splunk]`
+> - El parser de WiFi Marauder sigue mantenido alli (Fase 1 del plan unificado).
+
 Dashboard web para visualizar escaneos WiFi capturados con M5StickC + firmware Marauder.
 
 Parsea el log serial generado por PuTTY, deduplica redes por BSSID y ofrece API JSON/CSV para integracion con sec-dashboard o Splunk.
