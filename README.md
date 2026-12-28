@@ -2,10 +2,10 @@
 
 > ## Proyecto fusionado
 >
-> Este proyecto se ha unificado con [m5stick-wireless-viewer](https://github.com/PoisonXploIT/m5stick-wireless-viewer).
+> Este proyecto se ha unificado con [Spectra](https://github.com/PoisonXploIT/spectra).
 > No se aceptan nuevas funciones aqui; el desarrollo continua en el repo unificado.
 >
-> - Instalacion: `pip install m5stick-wireless-viewer[serial,web,splunk]`
+> - Instalacion: desde el repo de Spectra (`git clone https://github.com/PoisonXploIT/spectra.git` y `pip install ".[web]"`)
 > - El parser de WiFi Marauder sigue mantenido alli (Fase 1 del plan unificado).
 
 Dashboard web para visualizar escaneos WiFi capturados con M5StickC + firmware Marauder.

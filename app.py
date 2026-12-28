@@ -18,6 +18,8 @@ Variables de entorno:
   MARAUDER_REFRESH    Segundos entre refrescos (default: 5)
   SPLUNK_HEC_URL      URL del Splunk HEC ej: https://127.0.0.1:8088/services/collector
   SPLUNK_HEC_TOKEN    Token del HEC de Splunk
+  SPLUNK_HEC_CA       Certificado (PEM) de tu Splunk, si usa uno propio
+  SPLUNK_HEC_INSECURE Pon 1 solo para pruebas: no comprueba el certificado
 """
 
 import argparse
@@ -155,6 +157,14 @@ def rssi_class(rssi: int) -> str:
 # Splunk HEC sender
 # ---------------------------------------------------------------------------
 
+def _splunk_verify() -> bool | str:
+    """Comprueba el certificado de Splunk siempre, salvo que se pida lo contrario."""
+    ca = os.environ.get("SPLUNK_HEC_CA", "").strip()
+    if ca:
+        return ca
+    return os.environ.get("SPLUNK_HEC_INSECURE", "") != "1"
+
+
 def send_to_splunk(networks: list[dict], hec_url: str, hec_token: str) -> None:
     """Envia eventos JSON a Splunk HEC si esta configurado."""
     if not hec_url or not hec_token:
@@ -179,7 +189,7 @@ def send_to_splunk(networks: list[dict], hec_url: str, hec_token: str) -> None:
             data=payload,
             headers=headers,
             timeout=5,
-            verify=False,
+            verify=_splunk_verify(),
         )
     except Exception:
         pass
